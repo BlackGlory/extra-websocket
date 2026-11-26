@@ -53,10 +53,10 @@ export class ExtraWebSocket extends Emitter<{
   getState(): State {
     if (this.instance) {
       switch (this.instance.readyState) {
-        case ReadyState.CONNECTING: case 0: return State.Connecting
-        case ReadyState.OPEN: case 1: return State.Connected
-        case ReadyState.CLOSING: case 2: return State.Closing
-        case ReadyState.CLOSED: case 3: return State.Closed
+        case ReadyState.CONNECTING: return State.Connecting
+        case ReadyState.OPEN: return State.Connected
+        case ReadyState.CLOSING: return State.Closing
+        case ReadyState.CLOSED: return State.Closed
         default: assertNever(this.instance.readyState, 'Unknown state')
       }
     } else {
