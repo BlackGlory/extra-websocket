@@ -5,7 +5,7 @@ import type {
 , ErrorEvent
 , CloseEvent
 } from 'ws'
-import { TypedArray, assert } from '@blackglory/prelude'
+import { SyncDestructor, TypedArray, assert } from '@blackglory/prelude'
 import { Queue, Emitter } from '@blackglory/structures'
 import { assertNever } from 'assert-never'
 
@@ -104,22 +104,65 @@ export class ExtraWebSocket extends Emitter<{
 
       this.setBinaryType(this.binaryType)
 
-      signal?.addEventListener('abort', abortListener, { once: true })
-      ws.addEventListener('error', errorListener, { once: true })
-      ws.addEventListener('open', openListener, { once: true })
+      const connectEventListenerDestructor = new SyncDestructor()
 
-      ws.addEventListener('open', event => this.emit('open', event))
-      ws.addEventListener('message', event => this.emit('message', event))
-      ws.addEventListener('error', event => this.emit('error', event))
-      ws.addEventListener('close', event => this.emit('close', event))
+      if (signal) {
+        signal.addEventListener('abort', abortListener, { once: true })
+        connectEventListenerDestructor.defer(() => {
+          signal.removeEventListener('abort', abortListener)
+        })
+      }
+
+      ws.addEventListener('error', errorListener, { once: true })
+      connectEventListenerDestructor.defer(() => {
+        ws.removeEventListener('error', errorListener)
+      })
+
+      ws.addEventListener('open', openListener, { once: true })
+      connectEventListenerDestructor.defer(() => {
+        ws.removeEventListener('open', openListener)
+      })
+
+      const eventForwardingDestructor = new SyncDestructor()
+
+      const openEventForwarder = (event: WebSocket.Event) => {
+        this.emit('open', event)
+      }
+      ws.addEventListener('open', openEventForwarder)
+      eventForwardingDestructor.defer(() => {
+        ws.removeEventListener('open', openEventForwarder)
+      })
+
+      const messageEventForwarder = (event: WebSocket.MessageEvent) => {
+        this.emit('message', event)
+      }
+      ws.addEventListener('message', messageEventForwarder)
+      eventForwardingDestructor.defer(() => {
+        ws.removeEventListener('message', messageEventForwarder)
+      })
+
+      const errorEventForwarder = (event: WebSocket.ErrorEvent) => {
+        this.emit('error', event)
+      }
+      ws.addEventListener('error', errorEventForwarder)
+      eventForwardingDestructor.defer(() => {
+        ws.removeEventListener('error', errorEventForwarder)
+      })
+
+      const closeEventForwarder = (event: WebSocket.CloseEvent) => {
+        this.emit('close', event)
+      }
+      ws.addEventListener('close', closeEventForwarder)
+      eventForwardingDestructor.defer(() => {
+        ws.removeEventListener('close', closeEventForwarder)
+      })
 
       function abortListener(): void {
         assert(signal)
 
-        ws.removeAllListeners('open')
-        ws.removeAllListeners('message')
-        ws.removeAllListeners('error')
-        ws.removeAllListeners('close')
+        connectEventListenerDestructor.execute()
+        eventForwardingDestructor.execute()
+
         ws.close()
 
         if (self.instance === ws) self.instance = undefined
@@ -128,11 +171,8 @@ export class ExtraWebSocket extends Emitter<{
       }
 
       function errorListener(err: ErrorEvent): void {
-        ws.removeAllListeners('open')
-        ws.removeAllListeners('message')
-        ws.removeAllListeners('error')
-        ws.removeAllListeners('close')
-        signal?.removeEventListener('abort', abortListener)
+        connectEventListenerDestructor.execute()
+        eventForwardingDestructor.execute()
 
         if (self.instance === ws) self.instance = undefined
 
@@ -140,8 +180,7 @@ export class ExtraWebSocket extends Emitter<{
       }
 
       function openListener(event: OpenEvent): void {
-        ws.removeEventListener('error', errorListener)
-        signal?.removeEventListener('abort', abortListener)
+        connectEventListenerDestructor.execute()
 
         while (self.unsentMessages.size) {
           const message = self.unsentMessages.dequeue()!
