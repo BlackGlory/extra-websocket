@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.5.6](https://github.com/BlackGlory/extra-websocket/compare/v0.5.5...v0.5.6) (2026-11-28)
+
 ### [0.5.5](https://github.com/BlackGlory/extra-websocket/compare/v0.5.4...v0.5.5) (2026-11-28)
 
 ### [0.5.4](https://github.com/BlackGlory/extra-websocket/compare/v0.5.3...v0.5.4) (2026-06-19)
