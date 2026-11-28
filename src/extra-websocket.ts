@@ -102,17 +102,16 @@ export class ExtraWebSocket extends Emitter<{
       const ws = this.createWebSocket()
       this.instance = ws
 
+      this.setBinaryType(this.binaryType)
+
       signal?.addEventListener('abort', abortListener, { once: true })
       ws.addEventListener('error', errorListener, { once: true })
+      ws.addEventListener('open', openListener, { once: true })
 
       ws.addEventListener('open', event => this.emit('open', event))
       ws.addEventListener('message', event => this.emit('message', event))
       ws.addEventListener('error', event => this.emit('error', event))
       ws.addEventListener('close', event => this.emit('close', event))
-
-      this.setBinaryType(this.binaryType)
-
-      ws.addEventListener('open', openListener, { once: true })
 
       function abortListener(): void {
         assert(signal)
