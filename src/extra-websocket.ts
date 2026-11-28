@@ -107,57 +107,45 @@ export class ExtraWebSocket extends Emitter<{
       const connectEventListenerDestructor = new SyncDestructor()
 
       if (signal) {
-        signal.addEventListener('abort', abortListener, { once: true })
+        signal.addEventListener('abort', connectAbortListener, { once: true })
         connectEventListenerDestructor.defer(() => {
-          signal.removeEventListener('abort', abortListener)
+          signal.removeEventListener('abort', connectAbortListener)
         })
       }
 
-      ws.addEventListener('error', errorListener, { once: true })
+      ws.addEventListener('error', connectErrorListener, { once: true })
       connectEventListenerDestructor.defer(() => {
-        ws.removeEventListener('error', errorListener)
+        ws.removeEventListener('error', connectErrorListener)
       })
 
-      ws.addEventListener('open', openListener, { once: true })
+      ws.addEventListener('open', connectOpenListener, { once: true })
       connectEventListenerDestructor.defer(() => {
-        ws.removeEventListener('open', openListener)
+        ws.removeEventListener('open', connectOpenListener)
       })
 
       const eventForwardingDestructor = new SyncDestructor()
 
-      const openEventForwarder = (event: WebSocket.Event) => {
-        this.emit('open', event)
-      }
       ws.addEventListener('open', openEventForwarder)
       eventForwardingDestructor.defer(() => {
         ws.removeEventListener('open', openEventForwarder)
       })
 
-      const messageEventForwarder = (event: WebSocket.MessageEvent) => {
-        this.emit('message', event)
-      }
       ws.addEventListener('message', messageEventForwarder)
       eventForwardingDestructor.defer(() => {
         ws.removeEventListener('message', messageEventForwarder)
       })
 
-      const errorEventForwarder = (event: WebSocket.ErrorEvent) => {
-        this.emit('error', event)
-      }
       ws.addEventListener('error', errorEventForwarder)
       eventForwardingDestructor.defer(() => {
         ws.removeEventListener('error', errorEventForwarder)
       })
 
-      const closeEventForwarder = (event: WebSocket.CloseEvent) => {
-        this.emit('close', event)
-      }
       ws.addEventListener('close', closeEventForwarder)
       eventForwardingDestructor.defer(() => {
         ws.removeEventListener('close', closeEventForwarder)
       })
 
-      function abortListener(): void {
+      function connectAbortListener(): void {
         assert(signal)
 
         connectEventListenerDestructor.execute()
@@ -170,7 +158,7 @@ export class ExtraWebSocket extends Emitter<{
         reject(signal.reason)
       }
 
-      function errorListener(err: ErrorEvent): void {
+      function connectErrorListener(err: ErrorEvent): void {
         connectEventListenerDestructor.execute()
         eventForwardingDestructor.execute()
 
@@ -179,7 +167,7 @@ export class ExtraWebSocket extends Emitter<{
         reject(err.error)
       }
 
-      function openListener(event: OpenEvent): void {
+      function connectOpenListener(event: OpenEvent): void {
         connectEventListenerDestructor.execute()
 
         while (self.unsentMessages.size) {
@@ -188,6 +176,22 @@ export class ExtraWebSocket extends Emitter<{
         }
 
         resolve()
+      }
+
+      function openEventForwarder(event: WebSocket.Event): void {
+        self.emit('open', event)
+      }
+
+      function messageEventForwarder(event: WebSocket.MessageEvent): void {
+        self.emit('message', event)
+      }
+
+      function errorEventForwarder(event: WebSocket.ErrorEvent): void {
+        self.emit('error', event)
+      }
+
+      function closeEventForwarder(event: WebSocket.CloseEvent): void{
+        self.emit('close', event)
       }
     })
   }
