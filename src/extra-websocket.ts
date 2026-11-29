@@ -5,7 +5,7 @@ import type {
 , ErrorEvent
 , CloseEvent
 } from 'ws'
-import { SyncDestructor, TypedArray, assert } from '@blackglory/prelude'
+import { SyncDestructor, TypedArray, assert, pass } from '@blackglory/prelude'
 import { Queue, Emitter } from '@blackglory/structures'
 import { assertNever } from 'assert-never'
 
@@ -151,6 +151,9 @@ export class ExtraWebSocket extends Emitter<{
         connectEventListenerDestructor.execute()
         eventForwardingDestructor.execute()
 
+        // 添加一个错误监听器以捕获`Error: WebSocket is closed before the connection is established`.
+        // 浏览器上的WebSocket只会以警告形式打印此信息, 但ws包显然不打算匹配浏览器的行为.
+        ws.addEventListener('error', pass, { once: true })
         ws.close()
 
         if (self.instance === ws) self.instance = undefined
