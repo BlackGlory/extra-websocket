@@ -133,8 +133,6 @@ describe('ExtraWebsocket', () => {
       const err = await getErrorPromise(ws.connect())
 
       expect(err).not.toBeUndefined()
-      // 在Github Action里莫名奇妙失败:
-      // expect(err?.message).toMatch('connect ECONNREFUSED')
       expect(onOpen).not.toHaveBeenCalled()
       expect(onError).toHaveBeenCalledOnce()
       expect(onClose).not.toHaveBeenCalled()
@@ -153,8 +151,8 @@ describe('ExtraWebsocket', () => {
       server.on('connection', socket => {
         socket.addEventListener('message', event => onMessage(event.data))
       })
-
       const ws = new TestWebSocket(() => new WebSocket('ws://localhost:8080'))
+
       try {
         ws.send('foo')
         const countOfUnsentMessages1 = ws.countUnsentMessages()
@@ -178,7 +176,6 @@ describe('ExtraWebsocket', () => {
       server.on('connection', socket => {
         socket.addEventListener('message', event => onMessage(event.data))
       })
-
       const ws = new ExtraWebSocket(() => new WebSocket('ws://localhost:8080'))
       try {
         await ws.connect()
@@ -200,8 +197,8 @@ describe('ExtraWebsocket', () => {
     server.on('connection', socket => {
       socket.send('foo')
     })
-
     const ws = new ExtraWebSocket(() => new WebSocket('ws://localhost:8080'))
+
     try {
       const promise = waitForEmitter(ws, 'message')
       await ws.connect()
@@ -221,7 +218,6 @@ describe('ExtraWebsocket', () => {
       server.on('connection', socket => {
         socket.send('hello')
       })
-
       const ws = new ExtraWebSocket(() => new WebSocket('ws://localhost:8080'))
       try {
         const onMessage = vi.fn()
@@ -244,12 +240,12 @@ describe('ExtraWebsocket', () => {
     const server = new WebSocketServer({ port: 8080 })
     const onError = vi.fn()
     const onClose = vi.fn()
-
     const ws = new ExtraWebSocket(() => new WebSocket('ws://localhost:8080'))
     ws.on('error', onError)
     ws.on('close', onClose)
     try {
       await ws.connect()
+
       server.clients.forEach(client => client.close())
       await delay(1000)
 
