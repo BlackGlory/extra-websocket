@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.5.7](https://github.com/BlackGlory/extra-websocket/compare/v0.5.6...v0.5.7) (2026-11-29)
+
+
+### Bug Fixes
+
+* **connect:** catch `Error: WebSocket is closed before the connection is established` ([5d0cbd0](https://github.com/BlackGlory/extra-websocket/commit/5d0cbd087c1e7ce4775da09e9f36bd69a9055ffd))
+
 ### [0.5.6](https://github.com/BlackGlory/extra-websocket/compare/v0.5.5...v0.5.6) (2026-11-28)
 
 ### [0.5.5](https://github.com/BlackGlory/extra-websocket/compare/v0.5.4...v0.5.5) (2026-11-28)
